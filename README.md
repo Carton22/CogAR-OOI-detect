@@ -60,6 +60,13 @@ python scripts/gaze_aoi_intersections.py boxes.csv gaze_points.csv \
 
 `ooi_by_frame.csv` is the clean input for later dwell-time and switch-count analysis. `ooi_summary.json` also includes first-pass object dwell time and switch counts.
 
+To make an inspection video with the current OOI reflected live:
+
+```bash
+python scripts/render_gaze_ooi_video.py rgb_gaze.mp4 ooi_by_frame.csv \
+  gaze_object_intersections.csv gaze_ooi_overlay.mp4
+```
+
 ## Scope
 
 This Skill tracks object AOIs in an RGB video and intersects them with already-projected gaze points. It does not correct eye-gaze calibration errors or RGB/gaze clock synchronization.

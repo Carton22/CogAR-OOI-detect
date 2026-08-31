@@ -13,4 +13,6 @@ The frame-level output contains:
 
 The object-level output contains one row per object per frame with `gaze_in_box`.
 
+Use `scripts/render_gaze_ooi_video.py` with the frame-level and object-level CSVs to render a review video. The active intersected object is drawn with a white outline and `LOOKING` label; the panel shows current OOI, running object dwell, and running object-only switch count.
+
 Raw MPS `general_eye_gaze.csv` yaw/pitch values are not pixel coordinates. Project them into the RGB camera first, or extract the projected marker from an RGB+gaze overlay video.

@@ -51,6 +51,13 @@ python scripts/gaze_aoi_intersections.py BOXES.csv GAZE_POINTS.csv \
   --summary-json OOI_SUMMARY.json --fps FPS
 ```
 
+Render a real-time gaze/OOI overlay video:
+
+```bash
+python scripts/render_gaze_ooi_video.py RGB_OR_RGB_GAZE.mp4 OOI_BY_FRAME.csv \
+  GAZE_BOX_HITS.csv GAZE_OOI_OVERLAY.mp4
+```
+
 The Python environment must provide OpenCV with CSRT support, NumPy, and Pillow; `ffmpeg` must be available for H.264 encoding.
 
 ## Invariants

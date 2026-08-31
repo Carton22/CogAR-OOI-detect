@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 
 import numpy as np
+import cv2
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -97,6 +98,49 @@ class ExtractGazeOverlayPointsTest(unittest.TestCase):
         self.assertAlmostEqual(point.x, 20.0, delta=0.1)
         self.assertAlmostEqual(point.y, 10.0, delta=0.1)
         self.assertEqual(point.area, 25)
+
+
+class RenderGazeOoiVideoTest(unittest.TestCase):
+    def test_renders_realtime_ooi_overlay_video(self):
+        module = load_script("render_gaze_ooi_video")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            input_video = tmp_path / "input.mp4"
+            ooi_csv = tmp_path / "ooi.csv"
+            object_csv = tmp_path / "objects.csv"
+            output_video = tmp_path / "output.mp4"
+
+            writer = cv2.VideoWriter(str(input_video), cv2.VideoWriter_fourcc(*"mp4v"), 5.0, (64, 64))
+            for value in (60, 90):
+                writer.write(np.full((64, 64, 3), value, dtype=np.uint8))
+            writer.release()
+
+            with ooi_csv.open("w", newline="") as f:
+                writer_csv = csv.writer(f)
+                writer_csv.writerow(["source_frame", "source_time_s", "step_time_s", "gaze_x", "gaze_y", "gaze_valid", "current_ooi", "hit_object_count", "hit_objects"])
+                writer_csv.writerow([0, "0.000", "0.000", "20.0", "20.0", 1, "cup", 1, "cup"])
+                writer_csv.writerow([1, "0.200", "0.200", "50.0", "50.0", 1, "none", 0, ""])
+
+            with object_csv.open("w", newline="") as f:
+                writer_csv = csv.writer(f)
+                writer_csv.writerow(["source_frame", "source_time_s", "step_time_s", "object", "label", "visible", "x", "y", "width", "height", "gaze_x", "gaze_y", "gaze_valid", "gaze_in_box", "current_ooi"])
+                writer_csv.writerow([0, "0.000", "0.000", "cup", "CUP", 1, 10, 10, 20, 20, "20.0", "20.0", 1, 1, "cup"])
+                writer_csv.writerow([1, "0.200", "0.200", "cup", "CUP", 1, 10, 10, 20, 20, "50.0", "50.0", 1, 0, "none"])
+
+            module.main([
+                str(input_video),
+                str(ooi_csv),
+                str(object_csv),
+                str(output_video),
+            ])
+
+            self.assertTrue(output_video.exists())
+            self.assertGreater(output_video.stat().st_size, 0)
+            capture = cv2.VideoCapture(str(output_video))
+            self.assertTrue(capture.isOpened())
+            self.assertEqual(int(capture.get(cv2.CAP_PROP_FRAME_COUNT)), 2)
+            capture.release()
 
 
 if __name__ == "__main__":
