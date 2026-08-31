@@ -1,11 +1,11 @@
 ---
 name: aria-aoi-object-tracking
-description: Locate a task interval in Project Aria data, identify user-specified objects, and create a video with stable AOI boxes plus frame-level coordinates. Use for offline Aria RGB object AOI annotation and tracking; do not use to correct eye-gaze calibration or RGB/gaze clock synchronization.
+description: Use when locating Project Aria task intervals, tracking object AOIs in RGB or RGB-with-gaze video, or checking projected gaze against object boxes for OOI analysis.
 ---
 
 # Aria AOI Object Tracking
 
-Create a reproducible offline AOI result from an Aria RGB video. Preserve the user's requested object identities and labels; do not broaden the target set.
+Create a reproducible offline AOI result from an Aria RGB video, then align projected gaze points with object boxes for object-of-interest analysis. Preserve the user's requested object identities and labels; do not broaden the target set.
 
 ## Workflow
 
@@ -15,7 +15,9 @@ Create a reproducible offline AOI result from an Aria RGB video. Preserve the us
 4. Record tight `(x, y, width, height)` boxes in a JSON configuration following [references/config-schema.md](references/config-schema.md). Include a verified keyframe at least every two seconds and at every abrupt motion or appearance change.
 5. Run `scripts/track_aoi_objects.py`. It performs forward and backward CSRT tracking between adjacent verified keyframes and fuses both tracks per frame. This avoids the spatial lag caused by linear interpolation while forcing every segment back to its verified endpoints.
 6. Verify both anchor frames and midpoint frames. Make one contact sheet sampled at even seconds and another at odd seconds. Reject and recalibrate any segment whose box touches a neighboring object, loses the target, or includes excessive hand/background area.
-7. Deliver the annotated MP4, the frame-level CSV, the QA contact sheet, and the exact source-video interval.
+7. For OOI analysis, use projected 2D gaze points in RGB pixel coordinates. If only an RGB+gaze overlay video is available, extract its gaze marker with `scripts/extract_gaze_overlay_points.py`; if using MPS `general_eye_gaze.csv`, project yaw/pitch to RGB pixels before intersection.
+8. Run `scripts/gaze_aoi_intersections.py` to mark per-frame gaze-box hits and current OOI. Use the frame-level OOI stream for later dwell-time and switch-count analysis.
+9. Deliver the annotated MP4, object-box CSV, gaze/OOI CSVs, QA contact sheets, and the exact source-video interval.
 
 ## Commands
 
@@ -34,6 +36,21 @@ python scripts/track_aoi_objects.py INPUT.mp4 OUTPUT.mp4 \
   --csv OUTPUT.csv
 ```
 
+Extract projected gaze from an existing RGB+gaze overlay:
+
+```bash
+python scripts/extract_gaze_overlay_points.py RAW_RGB.mp4 RGB_GAZE.mp4 GAZE_POINTS.csv \
+  --start START_SECONDS --end END_SECONDS
+```
+
+Intersect projected gaze with tracked AOI boxes:
+
+```bash
+python scripts/gaze_aoi_intersections.py BOXES.csv GAZE_POINTS.csv \
+  --frame-csv OOI_BY_FRAME.csv --object-csv GAZE_BOX_HITS.csv \
+  --summary-json OOI_SUMMARY.json --fps FPS
+```
+
 The Python environment must provide OpenCV with CSRT support, NumPy, and Pillow; `ffmpeg` must be available for H.264 encoding.
 
 ## Invariants
@@ -42,5 +59,5 @@ The Python environment must provide OpenCV with CSRT support, NumPy, and Pillow;
 - A box is an object AOI, not a hand-action AOI; keep it tight around the object when visible.
 - Never silently substitute a nearby visually similar container.
 - Preserve source timing in the CSV. The smallest temporal unit is one video frame.
+- Gaze-box intersection requires projected 2D gaze in the same RGB pixel coordinate system as the boxes.
 - Do not claim that object tracking fixes gaze bias. If the gaze point itself is delayed or displaced, report that as a separate calibration/synchronization problem.
-
