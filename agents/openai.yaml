@@ -1,0 +1,5 @@
+interface:
+  display_name: "Aria AOI Object Tracking"
+  short_description: "Track selected objects as AOIs in Project Aria videos"
+  default_prompt: "Use $aria-aoi-object-tracking to find a task interval and create an AOI-tracked video plus frame-level coordinates."
+
